@@ -1,6 +1,6 @@
 {
   "name": "CodeBoost",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "status": "development",
   "engine": {
     "language": "Rust",
@@ -35,18 +35,7 @@
     "bounded-task-admission"
   ],
   "skills": [
-    "security-audit",
-    "api-design",
-    "refactoring",
-    "system-architecture",
-    "debugging-root-cause",
-    "tdd-workflow",
-    "all-in-one"
-  ],
-  "legacy_skills": [
-    "unit-testing",
-    "documentation",
-    "database-migrations"
+    "codeboost"
   ],
   "distribution_limit_bytes": 204800
 }

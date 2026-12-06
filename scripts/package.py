@@ -9,7 +9,6 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "dist" / "CodeBoost-v0.4.0.zip"
 MAX_BYTES = 200 * 1024
 INCLUDE_FILES = (
     "Cargo.toml",
@@ -43,27 +42,28 @@ def main() -> int:
         print("manifest.json is missing", file=sys.stderr)
         return 2
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    if manifest.get("version") != "0.4.0":
-        print("Unexpected manifest version", file=sys.stderr)
+    version = manifest.get("version")
+    if not isinstance(version, str) or not version:
+        print("manifest.json has no version", file=sys.stderr)
         return 2
-
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    output = ROOT / "dist" / f"CodeBoost-v{version}.zip"
+    output.parent.mkdir(parents=True, exist_ok=True)
     files = files_to_package()
     if not files:
         print("No package files were found", file=sys.stderr)
         return 2
 
-    with zipfile.ZipFile(OUTPUT, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for path in files:
             archive.write(path, path.relative_to(ROOT).as_posix())
 
-    size = OUTPUT.stat().st_size
+    size = output.stat().st_size
     if size > MAX_BYTES:
-        OUTPUT.unlink(missing_ok=True)
+        output.unlink(missing_ok=True)
         print(f"Package is {size} bytes; maximum is {MAX_BYTES} bytes", file=sys.stderr)
         return 1
 
-    print(f"Created {OUTPUT.relative_to(ROOT)} ({size} / {MAX_BYTES} bytes)")
+    print(f"Created {output.relative_to(ROOT)} ({size} / {MAX_BYTES} bytes)")
     return 0
 
 

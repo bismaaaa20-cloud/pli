@@ -1,4 +1,4 @@
-# CodeBoost v0.4.0 architecture
+# CodeBoost v0.4.1 architecture
 
 ```text
 Claude Project / compatible host
