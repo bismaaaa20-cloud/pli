@@ -20,19 +20,21 @@ impl DependencyGraph {
             for line in source.lines() {
                 let trimmed = line.trim();
                 let parsed = if trimmed.starts_with("import ") && trimmed.contains(" from ") {
-                    let spec = trimmed.rsplit(" from ").next().unwrap_or("").trim_matches(['\'', '"', ';']);
+                    let spec = trimmed.rsplit(" from ").next().unwrap_or("")
+                        .trim_matches(|c| c == '\'' || c == '"' || c == ';');
                     Some((spec, "javascript"))
                 } else if let Some(rest) = trimmed.strip_prefix("from ") {
                     Some((rest.split_whitespace().next().unwrap_or("").trim_end_matches('.'), "python"))
                 } else if let Some(rest) = trimmed.strip_prefix("import ") {
                     Some((rest.split_whitespace().next().unwrap_or("").trim_end_matches(','), "python"))
                 } else if let Some(rest) = trimmed.strip_prefix("use crate::") {
-                    Some((rest.split([':', ';', '{']).next().unwrap_or(""), "rust"))
+                    Some((rest.split(|c| c == ':' || c == ';' || c == '{').next().unwrap_or(""), "rust"))
                 } else if let Some(rest) = trimmed.strip_prefix("mod ") {
                     Some((rest.trim_end_matches(';'), "rust"))
                 } else if let Some(pos) = trimmed.find("require(") {
                     let tail = &trimmed[pos + 8..];
-                    Some((tail.trim_start_matches(['\'', '"']).split(['\'', '"', ')']).next().unwrap_or(""), "javascript"))
+                    Some((tail.trim_start_matches(|c| c == '\'' || c == '"')
+                        .split(|c| c == '\'' || c == '"' || c == ')').next().unwrap_or(""), "javascript"))
                 } else {
                     None
                 };
