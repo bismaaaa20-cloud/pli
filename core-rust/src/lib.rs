@@ -27,11 +27,57 @@ mod tests {
     use crate::impact::ImpactAnalyzer;
     use crate::patch_engine::PatchEngine;
     use crate::preflight::{PreflightLinter, Severity};
+    use crate::resource_manager::ResourceManager;
     use crate::secret_scrubber::SecretScrubber;
+    use crate::workspace::Workspace;
+    use crate::{CodeBoostError, Limits};
 
     #[test]
     fn context_packer_keeps_focus_within_budget() {
-        let source = "use std::fs;\nfn important() {\n  let value = 1;\n}\n";
+        let source = "use std::fs;\nfn important() {\n  let value = 1;
+    #[test]
+    fn resource_manager_releases_permit_on_drop() {
+        let manager = ResourceManager::new(1).unwrap();
+        let permit = manager.try_acquire().unwrap();
+        assert_eq!(manager.active_tasks(), 1);
+        assert!(manager.try_acquire().is_err());
+        drop(permit);
+        assert_eq!(manager.active_tasks(), 0);
+        assert!(manager.try_acquire().is_ok());
+    }
+
+    #[test]
+    fn workspace_rejects_parent_path_traversal() {
+        let root = std::env::temp_dir().join(format!("codeboost-boundary-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let workspace = Workspace::open(&root).unwrap();
+        assert!(workspace.resolve_read("../outside.txt").is_err());
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn failed_patch_validation_restores_original_file() {
+        let root = std::env::temp_dir().join(format!("codeboost-rollback-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let file_path = root.join("sample.txt");
+        let original = "version = 1\\n";
+        std::fs::write(&file_path, original).unwrap();
+        let workspace = Workspace::open(&root).unwrap();
+
+        let result = PatchEngine::apply_file_checked(
+            &workspace,
+            "sample.txt",
+            "version = 1",
+            "version = 2",
+            &Limits::default(),
+            crate::permissions::Approval::Granted,
+            |_| Err(CodeBoostError::new("test validator failure")),
+        );
+        assert!(result.is_err());
+        assert_eq!(std::fs::read_to_string(&file_path).unwrap(), original);
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+\n}\n";
         let packed = ContextPacker::pack(source, 48, &["important".to_string()]);
         assert!(packed.text.contains("important"));
         assert!(packed.output_bytes <= 48);
