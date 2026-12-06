@@ -32,9 +32,10 @@ impl DependencyGraph {
                 } else if let Some(rest) = trimmed.strip_prefix("mod ") {
                     Some((rest.trim_end_matches(';'), "rust"))
                 } else if let Some(pos) = trimmed.find("require(") {
-                    let tail = &trimmed[pos + 8..];
-                    Some((tail.trim_start_matches(|c| c == '\'' || c == '"')
-                        .split(|c| c == '\'' || c == '"' || c == ')').next().unwrap_or(""), "javascript"))
+                    let tail = trimmed[pos + 8..].trim();
+                    let specifier = tail.split(')').next().unwrap_or("")
+                        .trim_matches(|c: char| c == '\'' || c == '"' || c.is_whitespace());
+                    Some((specifier, "javascript"))
                 } else {
                     None
                 };
