@@ -27,7 +27,6 @@ impl PatchEngine {
             return Err(CodeBoostError::new("Patch rejected: exact match is ambiguous"));
         }
 
-        // Fuzzy fallback is intentionally limited to one-line whitespace/indentation changes.
         if expected.contains('\n') {
             return Err(CodeBoostError::new("Patch rejected: multi-line fuzzy matching is disabled"));
         }
@@ -40,9 +39,7 @@ impl PatchEngine {
                 "Patch rejected: fuzzy match is ambiguous"
             }));
         }
-        let old_line = matches[0];
-        let new_source = source.replacen(old_line, replacement, 1);
-        Ok(new_source)
+        Ok(source.replacen(matches[0], replacement, 1))
     }
 
     pub fn apply_file(
@@ -53,6 +50,22 @@ impl PatchEngine {
         limits: &Limits,
         approval: Approval,
     ) -> Result<PatchResult> {
+        Self::apply_file_checked(workspace, relative, expected, replacement, limits, approval, |_| Ok(()))
+    }
+
+    /// Applies a patch, snapshots the original, then restores it if the supplied validator fails.
+    pub fn apply_file_checked<F>(
+        workspace: &Workspace,
+        relative: &str,
+        expected: &str,
+        replacement: &str,
+        limits: &Limits,
+        approval: Approval,
+        validate: F,
+    ) -> Result<PatchResult>
+    where
+        F: FnOnce(&str) -> Result<()>,
+    {
         require_approval(approval, "file patch")?;
         if expected.len().saturating_add(replacement.len()) > limits.max_patch_bytes {
             return Err(CodeBoostError::new("Patch exceeds configured byte limit"));
@@ -61,6 +74,20 @@ impl PatchEngine {
         let after = Self::replace_unique(&before, expected, replacement)?;
         let backup_path = Recovery::snapshot(workspace, relative, limits.max_file_bytes)?;
         workspace.write_atomic(relative, &after)?;
+
+        if let Err(validation_error) = validate(&after) {
+            return match Recovery::restore(
+                workspace, relative, &backup_path, Approval::Granted, limits.max_file_bytes
+            ) {
+                Ok(()) => Err(CodeBoostError::new(format!(
+                    "Post-patch validation failed; original file restored: {validation_error}"
+                ))),
+                Err(rollback_error) => Err(CodeBoostError::new(format!(
+                    "Validation failed ({validation_error}); automatic rollback also failed ({rollback_error}). Backup: {backup_path}"
+                ))),
+            };
+        }
+
         Ok(PatchResult {
             backup_path,
             changed_bytes: before.len().abs_diff(after.len()),
