@@ -67,4 +67,21 @@ impl DependencyGraph {
             }
         }).cloned()
     }
+
+    /// Exports a simple Mermaid graph for renderers that support Mermaid.
+    pub fn to_mermaid(&self) -> String {
+        let mut output = String::from("flowchart LR\n");
+        for (index, node) in self.nodes.iter().enumerate() {
+            let label = node.replace('"', "'").replace('\n', " ");
+            output.push_str(&format!("  n{index}[\"{label}\"]\n"));
+        }
+        for edge in &self.edges {
+            let from = self.nodes.iter().position(|node| node == &edge.from);
+            let to = self.nodes.iter().position(|node| node == &edge.to);
+            if let (Some(from), Some(to)) = (from, to) {
+                output.push_str(&format!("  n{from} --> n{to}\n"));
+            }
+        }
+        output
+    }
 }
