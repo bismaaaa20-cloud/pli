@@ -1,0 +1,24 @@
+name: CodeBoost CI
+
+on:
+  push:
+    branches: [main, codeboost-v0.4.0]
+  pull_request:
+    branches: [main, codeboost-v0.4.0]
+  workflow_dispatch:
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Run tests
+        run: cargo test --workspace --offline
+      - name: Build
+        run: cargo build --workspace --offline
