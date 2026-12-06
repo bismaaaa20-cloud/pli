@@ -13,7 +13,7 @@ The v0.4.0 CLI retains these command names from the earlier documented interface
 - `rollback`
 - `bridge`
 
-The previous guide names `unit-testing`, `documentation`, and `database-migrations` remain under `skills/legacy/`. New specialist workflows are added under `skills/codeboost/`.
+The v0.3.0 guides `unit-testing`, `documentation`, and `database-migrations` were removed in 0.4.1 (see Git history). CodeBoost now ships one skill: `skills/codeboost/`.
 
 ## Important compatibility gap
 The v0.3.0 archive was identified in the project Library, but this branch has not yet received a verified file-by-file source merge from that archive. Keeping command names and guide names is not proof that the old command semantics or all internal Python modules are preserved.

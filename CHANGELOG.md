@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.1 - development
+
+### Changed
+- One skill (`codeboost`) replaces six specialist skills, `all-in-one`, and three legacy guides. Deep checklists moved to on-demand `reference.md`.
+- `CUSTOM-INSTRUCTIONS.md` cut to a short pointer to avoid duplicating the skill every message.
+- CI: skill size/shape check, Node 24 action versions, package name read from `manifest.json`.
+
 ## 0.4.0 - development
 
 ### Added

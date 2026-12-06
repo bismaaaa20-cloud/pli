@@ -1,12 +1,11 @@
-# CodeBoost v0.4.0
+# CodeBoost v0.4.1
 
 CodeBoost is a local-first coding assistant core with a compact Rust engine, conservative resource limits, workspace boundaries, and documented Claude skill workflows. This branch is the development line; `main` stays the stable project entry point.
 
 ## Project structure
 
 - `core-rust/`: dependency-free Rust core and CLI.
-- `skills/codeboost/`: six specialist skills plus the integrated `all-in-one` skill.
-- `skills/legacy/`: migration guides retained from v0.3.0.
+- `skills/codeboost/`: the single `codeboost` skill. `SKILL.md` (short) loads when the skill triggers; `reference.md` is read only when a mode needs it.
 - `CUSTOM-INSTRUCTIONS.md`: instructions for a Claude Project.
 - `.github/workflows/ci.yml`: automated formatting, tests, build, and package checks.
 
@@ -54,13 +53,13 @@ Workspace files are untrusted input. CodeBoost does not silently run arbitrary s
 
 The v0.3.0 archive is retained separately in the project Library, but its source has not yet been merged file-for-file into this branch. The v0.4.0 CLI retains documented command names, but behavior-level parity with every v0.3.0 module and command is not yet verified. See `MIGRATION-V0.3.md`. Do not treat this as a verified drop-in replacement until that audit and parity tests are complete.
 
-The previous guides `unit-testing`, `documentation`, and `database-migrations` remain under `skills/legacy/`. The seven new CodeBoost skills are in `skills/codeboost/`.
+The v0.3.0 guides `unit-testing`, `documentation`, and `database-migrations` were removed in 0.4.1 and remain in Git history (commit `a5b3069`).
 
 ## Distribution and verification
 
 The source packager enforces a 204,800-byte ZIP ceiling. GitHub Actions checks Rust formatting, tests, build, packaging syntax, and package size, then uploads the source ZIP.
 
-The latest completed GitHub Actions run verified the current source checkpoint: 12 Rust tests passed; Rust formatting, CLI build, Python packager syntax, and source packaging all succeeded. The generated ZIP measured 32,729 bytes (about 32 KB), below the 204,800-byte ceiling. The workflow artifact is attached to run #42. Further edits must pass CI again before being called verified.
+GitHub Actions also runs `scripts/check_skill.py`: exactly one skill, `SKILL.md` at most 3,200 bytes, `reference.md` at most 4,200 bytes. Treat a change as verified only when its run is green.
 
 ## Host integration
 
