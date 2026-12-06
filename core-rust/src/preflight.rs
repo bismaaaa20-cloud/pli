@@ -44,7 +44,7 @@ impl PreflightLinter {
                     line: number,
                     rule: "unfinished-work".to_string(),
                     severity: Severity::Info,
-                    message: "Review unfinished TODO/FIXME marker".to_string(),
+                    message: "Review unfinished work marker".to_string(),
                 });
             }
             if line.contains(&eval_marker) || line.contains(&exec_marker) {
