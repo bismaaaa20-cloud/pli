@@ -50,28 +50,44 @@ impl Workspace {
     pub fn resolve_write(&self, relative: impl AsRef<Path>) -> Result<PathBuf> {
         let relative = relative.as_ref();
         Self::validate_relative(relative)?;
-        let joined = self.root.join(relative);
-        let parent = joined.parent().ok_or_else(|| CodeBoostError::new("Invalid destination"))?;
-        fs::create_dir_all(parent)?;
-        let canonical_parent = fs::canonicalize(parent)?;
-        if !canonical_parent.starts_with(&self.root) {
-            return Err(CodeBoostError::new("Write path escapes the workspace"));
+        let parent_relative = relative.parent().unwrap_or_else(|| Path::new(""));
+        let mut cursor = self.root.clone();
+
+        for component in parent_relative.components() {
+            let Component::Normal(part) = component else { continue; };
+            cursor.push(part);
+            if cursor.exists() {
+                let canonical = fs::canonicalize(&cursor)?;
+                if !canonical.starts_with(&self.root) || !canonical.is_dir() {
+                    return Err(CodeBoostError::new("Write directory escapes the workspace or is not a directory"));
+                }
+                cursor = canonical;
+            } else {
+                fs::create_dir(&cursor)?;
+                let canonical = fs::canonicalize(&cursor)?;
+                if !canonical.starts_with(&self.root) {
+                    return Err(CodeBoostError::new("Write directory escapes the workspace"));
+                }
+                cursor = canonical;
+            }
         }
-        if joined.exists() {
-            let existing = fs::canonicalize(&joined)?;
+
+        let name = relative.file_name().ok_or_else(|| CodeBoostError::new("Invalid file name"))?;
+        let destination = cursor.join(name);
+        if destination.exists() {
+            let existing = fs::canonicalize(&destination)?;
             if !existing.starts_with(&self.root) || !existing.is_file() {
                 return Err(CodeBoostError::new("Existing destination is not a safe workspace file"));
             }
             return Ok(existing);
         }
-        let name = joined.file_name().ok_or_else(|| CodeBoostError::new("Invalid file name"))?;
-        Ok(canonical_parent.join(name))
+        Ok(destination)
     }
 
     pub fn read_text(&self, relative: impl AsRef<Path>, max_bytes: usize) -> Result<String> {
         let path = self.resolve_read(relative)?;
         let metadata = fs::metadata(&path)?;
-        if metadata.len() as usize > max_bytes {
+        if metadata.len() > max_bytes as u64 {
             return Err(CodeBoostError::new("File exceeds configured size limit"));
         }
         fs::read_to_string(path).map_err(|e| CodeBoostError::new(format!("File is not readable UTF-8: {e}")))
@@ -81,10 +97,16 @@ impl Workspace {
         let path = self.resolve_write(relative)?;
         let temp = path.with_extension(format!("codeboost-tmp-{}", std::process::id()));
         fs::write(&temp, content)?;
+
+        #[cfg(windows)]
         if path.exists() {
             fs::remove_file(&path)?;
         }
-        fs::rename(&temp, &path)?;
+
+        if let Err(error) = fs::rename(&temp, &path) {
+            let _ = fs::remove_file(&temp);
+            return Err(error.into());
+        }
         Ok(())
     }
 }
