@@ -1,0 +1,41 @@
+{
+  "name": "CodeBoost",
+  "version": "0.4.1",
+  "status": "development",
+  "engine": {
+    "language": "Rust",
+    "crate": "codeboost-core",
+    "dependencies": [],
+    "network_default": false,
+    "arbitrary_shell_execution": false
+  },
+  "cli_commands": [
+    "init",
+    "scan",
+    "context",
+    "check",
+    "graph",
+    "impact",
+    "run",
+    "test",
+    "build",
+    "rollback",
+    "bridge"
+  ],
+  "features": [
+    "bounded-context-selection",
+    "ambiguity-safe-patching",
+    "automatic-rollback-on-validation-failure",
+    "preflight-static-linter",
+    "fixed-command-compiler-guard",
+    "heuristic-secret-and-email-scrubbing",
+    "mermaid-dependency-graph-export",
+    "structured-diff-and-impact-analysis",
+    "workspace-boundaries",
+    "bounded-task-admission"
+  ],
+  "skills": [
+    "codeboost"
+  ],
+  "distribution_limit_bytes": 204800
+}

@@ -1,0 +1,36 @@
+name: CodeBoost CI
+
+on:
+  push:
+    branches: [main, codeboost-v0.4.0]
+  pull_request:
+    branches: [main, codeboost-v0.4.0]
+  workflow_dispatch:
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - name: Format Rust source
+        run: cargo fmt --all
+      - name: Run Rust tests
+        run: cargo test --workspace --offline
+      - name: Build Rust CLI
+        run: cargo build --workspace --offline
+      - name: Check packager and skill scripts syntax
+        run: python3 -m py_compile scripts/package.py scripts/check_skill.py
+      - name: Check single lean skill
+        run: python3 scripts/check_skill.py
+      - name: Enforce 200 KiB source package limit
+        run: python3 scripts/package.py
+      - name: Upload source package
+        uses: actions/upload-artifact@v6
+        with:
+          name: CodeBoost-source
+          path: dist/CodeBoost-v*.zip
+          if-no-files-found: error
