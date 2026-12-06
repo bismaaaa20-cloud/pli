@@ -8,7 +8,7 @@ use codeboost_core::context_packer::ContextPacker;
 use codeboost_core::dependency_graph::DependencyGraph;
 use codeboost_core::impact::ImpactAnalyzer;
 use codeboost_core::permissions::Approval;
-use codeboost_core::preflight::{PreflightLinter, Severity};
+use codeboost_core::preflight::PreflightLinter;
 use codeboost_core::recovery::Recovery;
 use codeboost_core::workspace::Workspace;
 use codeboost_core::{Limits, Result};
