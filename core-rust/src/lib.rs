@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 //! CodeBoost core. The crate intentionally uses only the Rust standard library.
 //! Parsing features are conservative lexical analysis, not compiler-grade ASTs.
 
@@ -20,22 +22,45 @@ pub use limits::Limits;
 mod tests {
     use crate::context_packer::ContextPacker;
     use crate::dependency_graph::DependencyGraph;
+    use crate::patch_engine::PatchEngine;
     use crate::secret_scrubber::SecretScrubber;
 
     #[test]
-    fn context_packer_respects_budget_and_keeps_declarations() {
+    fn context_packer_keeps_focus_within_budget() {
         let source = "use std::fs;\nfn important() {\n  let value = 1;\n}\n";
         let packed = ContextPacker::pack(source, 48, &["important".to_string()]);
         assert!(packed.text.contains("important"));
-        assert!(packed.output_bytes <= 128);
+        assert!(packed.output_bytes <= 48);
     }
 
     #[test]
-    fn scrubber_redacts_common_secret_assignments() {
-        let report = SecretScrubber::scrub("API_TOKEN=abc123\nmode=debug");
+    fn patch_engine_rejects_ambiguous_matches() {
+        let source = "let count = 1;\nlet count = 1;\n";
+        assert!(PatchEngine::replace_unique(source, "let count = 1;", "let count = 2;").is_err());
+    }
+
+    #[test]
+    fn patch_engine_accepts_one_unique_whitespace_shift() {
+        let source = "    let count   = 1;\n";
+        let patched = PatchEngine::replace_unique(source, "let count = 1;", "let count = 2;").unwrap();
+        assert!(patched.contains("let count = 2;"));
+    }
+
+    #[test]
+    fn scrubber_redacts_tokens_and_emails() {
+        let report = SecretScrubber::scrub("API_TOKEN=abc123\ncontact=person@example.com\nmode=debug");
         assert!(report.text.contains("[REDACTED]"));
+        assert!(report.text.contains("[REDACTED_EMAIL]"));
         assert!(!report.text.contains("abc123"));
-        assert_eq!(report.redactions, 1);
+        assert!(!report.text.contains("person@example.com"));
+        assert_eq!(report.redactions, 2);
+    }
+
+    #[test]
+    fn scrubber_redacts_bearer_authorization() {
+        let report = SecretScrubber::scrub("Authorization: Bearer example-secret");
+        assert!(!report.text.contains("example-secret"));
+        assert!(report.text.contains("[REDACTED]"));
     }
 
     #[test]
