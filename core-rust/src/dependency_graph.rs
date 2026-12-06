@@ -59,7 +59,7 @@ impl DependencyGraph {
         nodes.iter().find(|candidate| {
             let stem = candidate.rsplit_once('.').map(|(s, _)| s).unwrap_or(candidate);
             match kind {
-                "python" => stem == normalized || candidate == &format!("{normalized}.py"),
+                "python" => stem == normalized || candidate.ends_with(&format!("{normalized}.py")),
                 "rust" => stem.ends_with(&normalized) || candidate.ends_with(&format!("{normalized}.rs")),
                 _ => candidate.ends_with(&specifier.replace("./", ""))
                     || candidate.ends_with(&format!("{}.js", specifier.trim_start_matches("./")))
