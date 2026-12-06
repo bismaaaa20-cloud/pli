@@ -1,14 +1,14 @@
 use std::env;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::Duration;
 
 use codeboost_core::compiler_guard::{CompilerGuard, Toolchain};
 use codeboost_core::context_packer::ContextPacker;
 use codeboost_core::permissions::Approval;
 use codeboost_core::recovery::Recovery;
-use codeboost_core::{Limits, Result};
 use codeboost_core::workspace::Workspace;
+use codeboost_core::{Limits, Result};
 
 fn usage() {
     println!("CodeBoost 0.4.0");
@@ -89,7 +89,7 @@ fn run() -> Result<()> {
                 Ok(version) => println!("Python toolchain: {version}"),
                 Err(error) => println!("Python toolchain: unavailable ({error})"),
             }
-            if args.iter().any(|arg| arg == "--approve-execution") {
+            if require_approval(&args) == Approval::Granted {
                 CompilerGuard::cargo_check(&workspace, Duration::from_secs(limits.process_timeout_secs), Approval::Granted)?;
                 println!("Cargo check passed.");
             } else {
@@ -102,13 +102,11 @@ fn run() -> Result<()> {
             ));
         }
         "test" => {
-            let approval = require_approval(&args);
-            CompilerGuard::cargo_test(&workspace, Duration::from_secs(limits.process_timeout_secs), approval)?;
+            CompilerGuard::cargo_test(&workspace, Duration::from_secs(limits.process_timeout_secs), require_approval(&args))?;
             println!("Cargo tests passed.");
         }
         "build" => {
-            let approval = require_approval(&args);
-            CompilerGuard::cargo_build(&workspace, Duration::from_secs(limits.process_timeout_secs), approval)?;
+            CompilerGuard::cargo_build(&workspace, Duration::from_secs(limits.process_timeout_secs), require_approval(&args))?;
             println!("Cargo build passed.");
         }
         "rollback" => {
