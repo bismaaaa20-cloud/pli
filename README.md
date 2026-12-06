@@ -60,7 +60,7 @@ The previous guides `unit-testing`, `documentation`, and `database-migrations` r
 
 The source packager enforces a 204,800-byte ZIP ceiling. GitHub Actions checks Rust formatting, tests, build, packaging syntax, and package size, then uploads the source ZIP.
 
-The most recent completed CI run verified the pre-linter/impact follow-up checkpoint: 9 Rust tests passed, CLI build succeeded, and the package was 32,320 bytes. Later tests for rollback restoration, workspace traversal, and resource permit release have been added since that run and need a fresh CI result.
+The latest completed GitHub Actions run verified the current source checkpoint: 12 Rust tests passed; Rust formatting, CLI build, Python packager syntax, and source packaging all succeeded. The generated ZIP measured 32,729 bytes (about 32 KB), below the 204,800-byte ceiling. The workflow artifact is attached to run #42. Further edits must pass CI again before being called verified.
 
 ## Host integration
 
