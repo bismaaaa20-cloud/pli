@@ -29,7 +29,7 @@ jobs:
       - name: Enforce 200 KiB source package limit
         run: python3 scripts/package.py
       - name: Upload source package
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: CodeBoost-source
           path: dist/CodeBoost-v*.zip
